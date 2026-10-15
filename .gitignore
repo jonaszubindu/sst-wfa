@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+*.fits
+*.mp4
+wfa_*/
+!wfa_build/
+.DS_Store
