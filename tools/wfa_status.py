@@ -28,6 +28,11 @@ def main():
         sys.exit(__doc__)
     lst, outs = pathlib.Path(sys.argv[1]), [pathlib.Path(p) for p in sys.argv[2:]]
     cubes = [l.strip() for l in lst.read_text().splitlines() if l.strip()]
+    tags = [cube_tag(pathlib.Path(c)) for c in cubes]
+    for t in sorted({t for t in tags if tags.count(t) > 1}):
+        print(f"WARNING: cubes {[i for i, x in enumerate(tags) if x == t]} share the "
+              f"output folder {t} -- keep only one version of each observation "
+              "in the list (e.g. not both _im and _cmapcorr_im)")
     incomplete, no_movie, unknown = [], [], []
     print(f"{'#':>3s}  {'cube tag':28s} {'scans':>5s} {'done':>5s}  overview  movie   folder")
     for i, c in enumerate(cubes):

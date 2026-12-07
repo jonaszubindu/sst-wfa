@@ -141,11 +141,27 @@ def find_cubes(inputs, pattern):
 
 
 def cube_tag(path):
-    """Short, unique output name for a cube: 'nb_8542_2022-05-16T08:28:21_...'
-    -> '8542_2022-05-16T08-28-21'."""
+    """Output folder name for a cube: 'nb_8542_2022-05-16T08:28:21_...'
+    -> '8542_2022-05-16T08-28-21'. A cube whose scan range does not start
+    at 0 ('...=135-267_...', the later part of an observation SSTRED split
+    with the same start time) gets the range appended, '..._s135-267', so
+    the parts do not share a folder (as in sst-milne)."""
+    import re
     parts = path.name.split("_")
     tag = "_".join(parts[1:3]) if len(parts) > 2 else path.stem
+    m = re.search(r"=(\d+)-(\d+)", path.name)
+    if m and int(m.group(1)) != 0:
+        tag += f"_s{m.group(1)}-{m.group(2)}"
     return tag.replace(":", "-")
+
+
+def done_by(fout, cube_name):
+    """A scan file counts as done only if this cube wrote it (CUBE header):
+    files of another cube in the same folder are redone."""
+    if not fout.exists():
+        return False
+    src = fits.getheader(fout).get("CUBE", "")
+    return not src or src == cube_name
 
 
 def windows(n, chunk, overlap):
@@ -375,7 +391,8 @@ def invert_cube(path, out, args, FR, wfa):
     for i0, i1, k0, k1 in wins:
         keep = scans[k0:k1]
         fouts = {k: out / f"wfa_scan{k:04d}.fits" for k in keep}
-        if not args.overwrite and all(f.exists() for f in fouts.values()):
+        if not args.overwrite and all(done_by(f, os.path.basename(cube.path))
+                                      for f in fouts.values()):
             print(f"scans {keep[0]}-{keep[-1]}: exist, skipped", flush=True)
             continue
         t0 = time.time()
