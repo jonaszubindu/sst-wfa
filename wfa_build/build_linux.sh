@@ -34,7 +34,9 @@ for d in "${CONDA_PREFIX:-/nonexistent}/include/eigen3" /usr/include/eigen3 /usr
 done
 [ -n "$EIGEN" ] || {
     echo "Eigen not found: conda install -c conda-forge 'eigen>=3.4'  (header-only)"; exit 1; }
-EV=$(awk '/define EIGEN_(WORLD|MAJOR)_VERSION/ {printf "%s.", $3}' "$EIGEN/Eigen/src/Core/util/Macros.h")
+# version macros: Eigen/src/Core/util/Macros.h (3.x), Eigen/Version (5.x)
+VF="$EIGEN/Eigen/Version"; [ -f "$VF" ] || VF="$EIGEN/Eigen/src/Core/util/Macros.h"
+EV=$(awk '/define EIGEN_(WORLD|MAJOR)_VERSION/ {printf "%s.", $3}' "$VF")
 echo "eigen   : ${EV%.} ($EIGEN)"
 case "${EV%.}" in
     3.[0-3]) echo "Eigen ${EV%.} breaks with -std=c++20 (std::result_of); use 3.4"; exit 1;;
