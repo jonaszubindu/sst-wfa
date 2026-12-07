@@ -69,9 +69,13 @@ WFA sums (fullReg's formulas) in three windows:
 
 | quantity | Stokes | window (default) | formation |
 |---|---|---|---|
-| `Blos` | V | \|Δλ\| ≤ 0.3 Å (`--core`) | chromosphere |
-| `Blos_wing` | V | 0.6 ≤ \|Δλ\| ≤ 1.8 Å (`--wing`, `--wing-max`) | photosphere (only if ≥ 2 tunings there) |
-| `Bhor`, azimuth | Q, U | 0.06 ≤ \|Δλ\| ≤ 0.3 Å (`--vdop`, `--qu-range`) | chromosphere |
+| `Blos` | V | \|Δλ\| ≤ 0.35 Å (`--core`) | chromosphere |
+| `Blos_wing` | V | 0.55 ≤ \|Δλ\| ≤ 1.8 Å (`--wing`, `--wing-max`) | photosphere (only if ≥ 2 tunings there) |
+| `Bhor`, azimuth | Q, U | 0.06 ≤ \|Δλ\| ≤ 0.35 Å (`--vdop`, `--qu-range`) | chromosphere |
+
+Window edges lie between sample points of the 2025 CRISP 8542 programme
+(±0, 100, …, 400, 600, 800, 1200 mÅ from the line centre), so the per-scan
+line-centre fit does not move points in and out of a window.
 
 Then the regularised solves for the scans together (B_los, B_los wing,
 B_hor² cos 2φ, B_hor² sin 2φ). Padding pixels carry no data weight and

@@ -28,6 +28,9 @@ Per scan:
   4. per-pixel WFA sums (fullReg's getBlos / getBhorAzi) for
        Blos       V,  core window |dl| <= --core          (chromosphere)
        Blos_wing  V,  --wing <= |dl| <= --wing-max        (photosphere)
+                  (defaults 0.35 / 0.55-1.8 A: edges between the CRISP
+                  2025 samples at +-0, 100, ..., 400, 600, 800, 1200 mA,
+                  so a fitted line centre does not move points in and out)
        Bhor, azi  Q, U, |dl| <= --qu-range without |dl| < --vdop
                   (Q ~ 3/4 C^2 G Bhor^2 cos 2phi (1/dl) dI/dlambda);
      padding pixels carry no data weight (the regulariser fills them; NaN
@@ -314,12 +317,12 @@ def main():
                     help="low-norm regularisation (beta)")
     ap.add_argument("--bnorm", type=float, default=300.0,
                     help="typical field strength scaling the regularisation [G]")
-    ap.add_argument("--core", type=float, default=0.3,
+    ap.add_argument("--core", type=float, default=0.35,
                     help="core window +-[A] around the line centre for Blos")
-    ap.add_argument("--wing", type=float, default=0.6,
+    ap.add_argument("--wing", type=float, default=0.55,
                     help="wing window for Blos_wing starts at |dl| >= this [A]")
     ap.add_argument("--wing-max", type=float, default=1.8, help="wing window end [A]")
-    ap.add_argument("--qu-range", type=float, default=0.3,
+    ap.add_argument("--qu-range", type=float, default=0.35,
                     help="window +-[A] for Bhor/azimuth from Q, U")
     ap.add_argument("--vdop", type=float, default=0.06,
                     help="Q, U: tunings with |dl| < vdop left out (fullReg's vdop) [A]")
