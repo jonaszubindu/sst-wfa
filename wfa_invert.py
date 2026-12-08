@@ -95,6 +95,32 @@ def tuning_good(d):
         return np.isfinite(d).all(axis=2) & (np.nan_to_num(d[:, :, 0]) > 0)
 
 
+def const_fill(d, valid, rtol=1e-6):
+    """(ny, nx): valid pixels whose Q, U, V equal those of a horizontal or
+    vertical neighbour at every tuning (to rtol x I). Some SSTRED exports
+    fill parts of the padding with a constant or smooth profile instead of
+    NaN/zero (2025-06-17 07:35 8542 cmapcorr: ~15 % of the field). Such
+    pixels pass the I > 0 test but carry no data, and with their zero
+    polarisation they would dominate the quiet-Sun noise estimate. Real
+    data never matches a neighbour this closely (noise ~1e-3 I)."""
+    ny, nx, _, nw = d.shape
+    fx = valid[:, 1:] & valid[:, :-1]
+    fy = valid[1:] & valid[:-1]
+    for t in range(nw):
+        tolx = rtol * np.abs(d[:, 1:, 0, t])
+        toly = rtol * np.abs(d[1:, :, 0, t])
+        for s in (1, 2, 3):
+            S = d[:, :, s, t]
+            fx &= np.abs(S[:, 1:] - S[:, :-1]) <= tolx
+            fy &= np.abs(S[1:] - S[:-1]) <= toly
+    fill = np.zeros((ny, nx), bool)
+    fill[:, 1:] |= fx
+    fill[:, :-1] |= fx
+    fill[1:] |= fy
+    fill[:-1] |= fy
+    return fill
+
+
 def quiet_sun(I, V, cont, valid):
     """Mask of quiet-Sun pixels: weak polarisation, near-median far-wing
     intensity (valid pixels only)."""
@@ -200,6 +226,15 @@ def scan_terms(cube, k, args, lin, FR):
         print(f"scan {k}: tunings {', '.join(f'{w:.3f}' for w in wav[~use])} A have "
               "no data in most of the field -- left out", flush=True)
     valid = good[..., use].all(axis=-1) if use.any() else np.zeros((ny, nx), bool)
+    nfill = 0
+    if valid.any():
+        fill = const_fill(d[..., use], valid)
+        nfill = int(fill.sum())
+        if nfill:
+            print(f"scan {k}: {nfill} px ({nfill / valid.sum():.1%} of the field with "
+                  "data) constant-filled padding (Q/U/V identical to a neighbour) "
+                  "-- masked", flush=True)
+            valid &= ~fill
     if valid.sum() < 1000 or use.sum() < 3:
         print(f"scan {k}: only {valid.sum()} valid pixels / {use.sum()} tunings, "
               "skipped; data fraction per tuning: "
@@ -216,7 +251,11 @@ def scan_terms(cube, k, args, lin, FR):
     noise = [max(1.4826 * float(np.median(np.abs(d[:, :, s, cont][qs]
                                                  - np.median(d[:, :, s, cont][qs])))),
                  1e-5) for s in (1, 2, 3)]
-    sig = {1: noise[0], 2: noise[1], 3: noise[2]}
+    if min(noise) <= 1e-5:
+        print(f"scan {k}: WARNING noise estimate at its 1e-5 floor (Q/U/V constant "
+              "in the quiet Sun?): data weights far too high, regularisation "
+              "ineffective -- check the cube (tools/check_cubes.py)", flush=True)
+    sig ={1: noise[0], 2: noise[1], 3: noise[2]}
     lc = (lin.cw if args.line_centre == "nominal"
           else line_centre(lam, d[:, :, 0][qs].mean(axis=0), lin.cw))
     dl = lam - lc
@@ -273,7 +312,7 @@ def scan_terms(cube, k, args, lin, FR):
         t[key] = np.where(valid, t[key], 0.0).astype(np.float32)
     info = dict(valid=valid, icq=icq, noise=noise, lc=lc, wingwav=float(lam[cont]),
                 ntune=int(use.sum()), ncore=int(core.size), nwing=int(wing.size),
-                nqu=int(qu.size), mu=cube.mu(k), time=cube.time(k))
+                nqu=int(qu.size), nfill=nfill, mu=cube.mu(k), time=cube.time(k))
     return t, info
 
 
@@ -474,6 +513,7 @@ def invert_cube(path, out, args, FR, wfa):
                 h["CROP"] = " ".join(map(str, args.crop))
             h["ICQS"] = (fin(info["icq"]), "quiet-Sun far-wing I [cube units]")
             h["NVALID"] = (int(valid[j].sum()), "pixels with data; rest NaN")
+            h["NFILL"] = (info["nfill"], "constant-filled padding px, masked")
             h["WINGWAV"] = (info["wingwav"], "far-wing wavelength [A] (normalisation)")
             h["NTUNE"] = (info["ntune"], "tunings used (rest: no data, left out)")
             h["LAMC"] = (round(info["lc"], 4), f"line centre [A] ({args.line_centre})")

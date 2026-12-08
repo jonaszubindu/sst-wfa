@@ -52,6 +52,16 @@ ME maps. What to measure has not been decided yet.
   4 % differences from upstream).
 - SSTRED padding, empty tunings, NaN in FITS headers, ffmpeg on the Mac:
   handled as in sst-milne (see its HANDOVER).
+- **Constant-filled padding** (2026-12-08): the 2025-06-17 07:35 8542
+  cmapcorr export fills ~15 % of the field (corners of the rotated frame)
+  with a constant profile, I > 0 and Q/U/V identical between pixels. It
+  passed the NaN/zero test, made up most of the "quiet Sun" and drove the
+  Q/U/V noise to the 1e-5 floor (data weights ~10^4 too high,
+  regularisation ineffective). `const_fill()` now masks pixels whose
+  Q/U/V equal a neighbour's at every tuning (to 1e-6 I; real data never
+  closer than 1e-4), header `NFILL`; a noise estimate at the floor prints
+  a WARNING; `check_cubes.py` reports it as FILL. No other 2025-06-17/25
+  cube (6302 or 8542) has it.
 
 ## Open items / decisions for the owner
 

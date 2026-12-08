@@ -62,7 +62,8 @@ python wfa_invert.py /path/to/SST_data/ --out wfa_all  # every nb_8542*_im.fits,
 ```
 
 What it does per scan: read (memory-mapped) → leave out tunings without
-data in most of the field, mark padding (NaN/zero) invalid → normalise to
+data in most of the field, mark padding (NaN/zero, or constant-filled:
+Q/U/V identical to a neighbour, header `NFILL`) invalid → normalise to
 the quiet-Sun intensity at the far-wing tuning → noise in Q, U, V from the
 quiet Sun there → line centre from the quiet-Sun mean profile → per-pixel
 WFA sums (fullReg's formulas) in three windows:
@@ -100,7 +101,7 @@ unknowns), Blos_raw, Blos_wing_raw, Bhor_raw (unregularised, per pixel),
 chi2_V (V fit, per point), I_core, I_wing (normalised), Vmax, Lmax (in
 I_QS) (names in `PAR00`…). Header: `DATE-OBS`, `SCAN`, `MU`,
 `XCEN`/`YCEN`, `PIXSCALE`, `BIN`, `CROP`, `ICQS`, `WINGWAV`, `NTUNE`,
-`NVALID`, `LAMC` (line centre), `GEFF` (1.1025), `GBAR` (1.211), `CORE`,
+`NVALID`, `NFILL`, `LAMC` (line centre), `GEFF` (1.1025), `GBAR` (1.211), `CORE`,
 `WING`, `QURANGE`, `NCORE`/`NWING`/`NQU`, `SIGQ/U/V`, `ALPHAS`, `ALPHAT`,
 `BETA`, `BNORM`, `NTREF`, `TSCANS` (scans solved together).
 
@@ -121,7 +122,8 @@ python tools/check_cubes.py /path/to/SST_data/ --plot validity --csv validity
 
 Per cube it reports maps that are entirely NaN or zero (per Stokes,
 tuning and scan), Q/U/V zero-filled where I has data (the inversions would
-silently fit Q = 0 there), infinite values, partial maps, scans the
+silently fit Q = 0 there), padding filled with a constant profile
+(I > 0, Q/U/V identical between pixels), infinite values, partial maps, scans the
 inversions would skip and tunings they would leave out, intensity jumps
 between scans, noisy scans, and time/wavelength inconsistencies; ERROR /
 WARN / INFO lines, a summary table and exit code 1 on any ERROR.
